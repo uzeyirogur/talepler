@@ -74,6 +74,19 @@ main{padding-block:20px 60px}
 .up-msg{font-size:15px;color:var(--muted)}.up-msg.err{color:var(--calismiyor)}
 .bos{background:var(--surface);border-radius:12px;padding:32px 20px;text-align:center;color:var(--muted)}
 .bos strong{display:block;color:var(--fg);font-size:19px}
+/* Notlar: geniş ekranda maddenin sağında, telefonda altında */
+.govde{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px}
+.govde.notlu{grid-template-columns:minmax(0,1fr) 300px}
+.notlar{border-left:2px solid var(--line);padding-left:18px;margin-top:10px;align-self:start}
+.notlar h4{margin:0 0 8px;font-size:16px;color:var(--muted);font-weight:600}
+.not{background:#fdf6e6;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:16px;line-height:1.4;overflow-wrap:anywhere;position:relative}
+.not small{display:block;color:var(--muted);font-size:14px}
+.not button{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:14px;padding:4px 0;min-height:32px}
+.nform{display:flex;flex-direction:column;gap:8px}
+.nform input,.nform textarea{font:inherit;width:100%;border:2px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--surface);color:inherit}
+.nform textarea{min-height:92px;resize:vertical}
+.nform div{display:flex;gap:8px}
+.nform .kay{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}
 /* Harita: soldan sağa açılan dallar */
 .etkiler{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;align-items:center}
 .harita{position:relative;display:grid;grid-template-columns:auto minmax(0,.9fr) minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.45fr);column-gap:42px;align-items:center;min-height:430px}
@@ -118,6 +131,8 @@ dialog .pri{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}
 .toast.err{background:var(--calismiyor)}
 @media (max-width:960px){
   .harita{display:block;min-height:0}
+  .govde.notlu{grid-template-columns:minmax(0,1fr)}
+  .notlar{border-left:0;border-top:2px solid var(--line);padding:12px 0 0;margin-top:14px}
 }
 @media (max-width:600px){
   .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-bottom:12px}
@@ -148,7 +163,7 @@ dialog .pri{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}
 <dialog id="pinDlg">
   <form method="dialog" id="pinForm">
     <h4>Yetkili şifresi</h4>
-    <p id="pinMsg">Bir konuyu bitti yapmak veya geri almak için şifreyi yazın. Bu cihazda hatırlanır.</p>
+    <p id="pinMsg">Bir konuyu bitti yapmak, geri almak veya not silmek için şifreyi yazın. Bu cihazda hatırlanır.</p>
     <input id="pinIn" type="password" autocomplete="current-password" aria-label="Şifre" required>
     <div class="acts"><button class="dug pri" value="ok">Devam</button><button class="dug" value="cancel" formnovalidate>Vazgeç</button></div>
   </form>
@@ -176,7 +191,7 @@ const DURUM={
 //#endregion
 
 //#region Durum ve yardımcılar
-const S={data:{},tab:"Tümü",filter:"",q:"",etki:"",sec:null,error:null,up:{},shown:[],ticks:{},dels:[]};
+const S={data:{},tab:"Tümü",filter:"",q:"",etki:"",sec:null,error:null,up:{},shown:[],ticks:{},dels:[],notlar:{},nf:null,notVar:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const kucuk=s=>String(s||"").toLocaleLowerCase("tr");
@@ -211,13 +226,13 @@ function toItems(rows,tab){
   const h=rows[0].map(x=>kucuk(x.trim()));
   const col=n=>h.findIndex(x=>x.startsWith(n));
   const ix={tarih:col("tarih"),no:col("no"),baslik:col("başlık"),tur:col("tür"),sorun:col("sorun"),bek:col("beklenen"),durum:col("durum"),ydt:col("yapıldı"),gorsel:col("görsel"),
-    ilet:col("iletildi"),asama:col("aşama"),onc:col("öncelik"),kat:col("kategori"),etki:col("etki"),kod:col("kod"),bag:col("bağlı")};
+    ilet:col("iletildi"),asama:col("aşama"),onc:col("öncelik"),kat:col("kategori"),etki:col("etki"),kod:col("kod"),bag:col("bağlı"),not:col("notlar")};
   const g=(r,k)=>ix[k]>=0?(r[ix[k]]||"").trim():"";
   return rows.slice(1).filter(r=>g(r,"baslik")).map(r=>({
     tab,tarih:fixDate(g(r,"tarih")),no:g(r,"no"),title:g(r,"baslik"),tur:g(r,"tur"),
     sorun:g(r,"sorun"),beklenen:g(r,"bek"),done:isDone(g(r,"durum")),doneAt:fixDate(g(r,"ydt")),imgs:imgLinks(g(r,"gorsel")),
     iletildi:!/^hay/i.test(g(r,"ilet")),asama:DURUM[g(r,"asama")]?g(r,"asama"):"Yapılacak",acil:/^acil/i.test(g(r,"onc")),
-    kat:g(r,"kat")||"Diğer",etki:parcala(g(r,"etki")),kod:g(r,"kod"),bag:parcala(g(r,"bag"))
+    kat:g(r,"kat")||"Diğer",etki:parcala(g(r,"etki")),kod:g(r,"kod"),bag:parcala(g(r,"bag")),not:g(r,"not").split("\n").map(x=>x.trim()).filter(Boolean)
   }));
 }
 // Tablo tarihi sayı ya da ISO verirse gg.aa.yyyy'ye çevir
@@ -264,9 +279,16 @@ async function load(){
     }
     S.dels=S.dels.filter(d=>now-d.t<120000);
     for(const d of S.dels){const it=hepsi().find(x=>keyOf(x.tab,x)===d.key);if(it)it.imgs=it.imgs.filter(m=>m.ref!==d.ref)}
+    // Yeni yazılan ve silinen notlar tabloya geç yansırsa ekranda doğru kalsın
+    for(const [k,o] of Object.entries(S.notlar)){
+      if(now-o.t>120000){delete S.notlar[k];continue}
+      const it=hepsi().find(x=>keyOf(x.tab,x)===k);if(it)it.not=o.l;
+    }
     $("upd").textContent="Son güncelleme: bugün "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
   }catch(e){S.error=e;$("upd").textContent="Bağlantı kurulamadı"}
-  render();
+  if(!S.nf)render();
+  // Not yazılıyorsa ekrana dokunma ama düğmeler yeni okunan maddelere bağlansın
+  else S.shown=S.shown.map(o=>hepsi().find(x=>keyOf(x.tab,x)===keyOf(o.tab,o))||o);
 }
 //#endregion
 
@@ -313,6 +335,7 @@ function kart(it,ix){
   return`<article class="item" id="k-${esc(it.kod||"x"+ix)}" style="--c:var(${renk(it)})">
     <div class="ust"><h3>${esc(it.title)}</h3><div>${it.acil&&!it.done?'<span class="et acil">Acil</span>':""}<span class="et">${it.done?"Bitti":it.iletildi?esc(it.asama):"İletilmedi"}</span></div></div>
     <p class="yer">${esc(yer)}</p>
+    <div class="govde${it.not.length||S.notVar?" notlu":""}"><div>
     ${it.sorun?`<p class="sat"><b>${/talep/i.test(it.tur)?"Konu":"Sorun"}</b>${esc(it.sorun)}</p>`:""}
     ${it.beklenen?`<p class="sat"><b>Ne olmalı</b>${esc(it.beklenen)}</p>`:""}
     ${it.imgs.length?`<div class="imgs">${it.imgs.map((im,k)=>`<figure class="${im.ornek?"ornek":""}"><button class="buyut" data-full="${esc(im.full)}" aria-label="${esc(im.ad||"Görsel")}, büyüt"><img src="${esc(im.thumb)}"${im.alt?` data-alt="${esc(im.alt)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.removeAttribute('data-alt')}"`:""} alt="" loading="lazy"></button><figcaption>${esc(im.ad||"Ekran görüntüsü")}</figcaption>${im.drive?`<button class="del" data-del="${ix}:${k}" aria-label="Görseli sil" ${im.busy?"disabled":""}>×</button>`:""}</figure>`).join("")}</div>`:""}
@@ -322,7 +345,20 @@ function kart(it,ix){
       ${it.kod&&!it.done&&it.iletildi?`<button class="dug" data-harita="${esc(it.kod)}">Haritada gör</button>`:""}
       ${u?`<span class="up-msg${u.err?" err":""}">${esc(u.msg)}</span>`:""}
     </div>
+    </div>${notAlani(it,ix)}</div>
   </article>`;
+}
+//#endregion
+
+//#region Çizim: notlar
+// Tablodaki satır: "23.12.2026 14:05 | Ad | Not"
+function notAlani(it,ix){
+  if(!it.not.length&&!S.notVar)return"";
+  const f=S.nf&&S.nf.key===keyOf(it.tab,it)?S.nf:null;
+  const l=it.not.map((n,k)=>{const p=n.split(" | "),tam=p.length>2;return`<div class="not">${esc(tam?p.slice(2).join(" | "):n)}<small>${tam?esc(p[1]+", "+p[0]):""}${S.notVar?` <button data-nsil="${ix}:${k}">Sil</button>`:""}</small></div>`}).join("");
+  const alt=f?`<div class="nform"><textarea data-nmetin maxlength="600" placeholder="Notunuzu yazın" aria-label="Not">${esc(f.metin)}</textarea><input data-nad maxlength="40" placeholder="Adınız" aria-label="Adınız" value="${esc(f.ad)}"><div><button class="dug kay" data-nkay="${ix}" ${f.busy?"disabled":""}>${f.busy?"Kaydediliyor…":"Notu kaydet"}</button><button class="dug" data-nvaz>Vazgeç</button></div></div>`
+    :S.notVar?`<button class="dug" data-nac="${ix}">Not ekle</button>`:"";
+  return`<aside class="notlar"><h4>Notlar</h4>${l}${alt}</aside>`;
 }
 //#endregion
 
@@ -386,6 +422,41 @@ function cizgiler(){
 }
 addEventListener("resize",()=>{if(S.tab==="Harita"){clearTimeout(S.rz);S.rz=setTimeout(render,150)}});
 document.fonts?.ready.then(()=>{if(S.tab==="Harita")render()});
+//#endregion
+
+//#region Not işlemleri
+// Kayıt servisi not özelliğini destekliyorsa düğmeleri göster
+fetch(UPLOAD_URL).then(r=>r.json()).then(j=>{if(j.not){S.notVar=true;render()}}).catch(()=>{});
+const adOku=()=>{try{return localStorage.getItem("gt_ad")||""}catch(e){return""}};
+const adYaz=v=>{try{localStorage.setItem("gt_ad",v)}catch(e){}};
+async function notKaydet(it){
+  const f=S.nf;if(!it||!f||f.busy)return;
+  if(!f.metin.trim()){toast("Önce notunuzu yazın.",true);return}
+  if(!f.ad.trim()){toast("Adınızı da yazın.",true);document.querySelector("[data-nad]")?.focus();return}
+  f.busy=true;render();
+  const key=keyOf(it.tab,it),n=it.not.length;
+  try{
+    let j;
+    try{j=await callApi({islem:"not",sekme:it.tab,no:it.no,baslik:it.title,yazan:f.ad,metin:f.metin})}
+    catch(e){j=(await verify(it.tab,key,x=>x.not.length>n))?{ok:true}:{ok:false,hata:"sunucuya ulaşılamadı"}}
+    if(!j.ok)throw new Error(j.hata);
+    adYaz(f.ad.trim());S.nf=null;
+    it=hepsi().find(x=>keyOf(x.tab,x)===key)||it;
+    if(j.satir){it.not=[...it.not,j.satir];S.notlar[key]={l:it.not,t:Date.now()};render()}else load();
+    toast("Not kaydedildi");
+  }catch(e){f.busy=false;render();toast("Not kaydedilemedi ("+e.message+"). Tekrar deneyin.",true)}
+}
+function notSil(it,k){
+  const satir=it&&it.not[k];if(!satir||!confirm("Bu not silinsin mi?"))return;
+  withPin(async()=>{
+    try{
+      const j=await callApi({islem:"notSil",sekme:it.tab,no:it.no,baslik:it.title,satir});
+      if(j.ok){it.not=it.not.filter((x,i)=>i!==k);S.notlar[keyOf(it.tab,it)]={l:it.not,t:Date.now()};render();toast("Not silindi")}
+      else if(j.hata==="sifre"){setPin("");toast("Şifre yanlış. Tekrar deneyin.",true)}
+      else toast("Silinemedi: "+j.hata,true);
+    }catch(e){toast("Silinemedi. Bağlantınızı kontrol edip tekrar deneyin.",true)}
+  });
+}
 //#endregion
 
 //#region Tik ve görsel işlemleri
@@ -483,7 +554,7 @@ $("fileIn").addEventListener("change",async()=>{
 //#endregion
 
 //#region Olaylar
-function sekme(t){S.tab=t;S.filter="";history.replaceState(null,"","#"+encodeURIComponent(t));render()}
+function sekme(t){S.nf=null;S.tab=t;S.filter="";history.replaceState(null,"","#"+encodeURIComponent(t));render()}
 function git(kod){
   const it=hepsi().find(i=>i.kod===kod);if(!it)return;
   S.q="";$("ara").value="";sekme(it.tab);
@@ -500,6 +571,10 @@ document.addEventListener("click",e=>{
   if(d.up!==undefined){upTarget=S.shown[+d.up];$("fileIn").value="";$("fileIn").click();return}
   if(d.tick!==undefined){startTick(S.shown[+d.tick]);return}
   if(d.del!==undefined){const [i,k]=d.del.split(":").map(Number);startDelete(S.shown[i],k);return}
+  if(d.nac!==undefined){const it=S.shown[+d.nac];S.nf={key:keyOf(it.tab,it),metin:"",ad:adOku()};render();document.querySelector("[data-nmetin]")?.focus();return}
+  if(d.nvaz!==undefined){S.nf=null;render();return}
+  if(d.nkay!==undefined){notKaydet(S.shown[+d.nkay]);return}
+  if(d.nsil!==undefined){const [i,k]=d.nsil.split(":").map(Number);notSil(S.shown[i],k);return}
   if(d.tab){sekme(d.tab);return}
   if(d.filter!==undefined){S.filter=d.filter;render();return}
   if(d.etki!==undefined){S.etki=d.etki;S.sec=null;render();return}
@@ -511,6 +586,7 @@ document.addEventListener("click",e=>{
   if(d.git){git(d.git);return}
   if(d.harita){S.etki="";haritadaSec(d.harita);sekme("Harita");(dar.matches?document.querySelector('.konu[aria-expanded="true"]'):$("harita"))?.scrollIntoView({block:dar.matches?"start":"center"})}
 });
+document.addEventListener("input",e=>{if(!S.nf)return;const d=e.target.dataset;if(d.nmetin!==undefined)S.nf.metin=e.target.value;if(d.nad!==undefined)S.nf.ad=e.target.value});
 $("ara").addEventListener("input",()=>{S.q=$("ara").value.trim();render()});
 addEventListener("hashchange",()=>{hashOku();render()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelector(".lb")?.remove()});
