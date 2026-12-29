@@ -265,12 +265,17 @@ const DURUM={
   "Çalışmıyor":{c:"--calismiyor",a:"Denedik, düzgün çalışmıyor. Yazılım ekibinin düzeltmesi gerekiyor."},
   "Yapılacak":{c:"--yapilacak",a:"Yazılım ekibinden istendi, henüz yapılmadı."},
   "Yapılıyor":{c:"--yapiliyor",a:"Üzerinde çalışılıyor."},
-  "Test edilecek":{c:"--kontrol",a:"Yapıldığı söylendi, biz deneyip bakacağız."},
+  "Biz test edeceğiz":{c:"--kontrol",a:"Yapıldığı söylendi, biz deneyip bakacağız."},
+  "Yazılım ekibi test edecek":{c:"--yapiliyor",a:"Önce yazılım ekibi deneyip bize haber verecek."},
   "Cevap bekleniyor":{c:"--cevap",a:"Karşı taraftan bilgi bekliyoruz."},
   "Bizde":{c:"--bizde",a:"Sıra bizde, şirket içinde yapılacak."}
 };
 //#endregion
 
+// Tablodaki eski "Test edilecek" ve "Kontrol edilecek" kayıtları bizim test edeceklerimizdir
+const asamaOku=a=>/^(test|kontrol) edilecek$/i.test(a)?"Biz test edeceğiz":a;
+// Kayıt servisi eski adı tanıdığı için tabloya o adla yazılır
+const asamaYaz=a=>a==="Biz test edeceğiz"?"Test edilecek":a;
 //#region Durum ve yardımcılar
 const S={data:{},tab:"Tümü",filter:"",q:"",yer:"",sec:null,error:null,up:{},shown:[],liste:[],ac:null,ticks:{},dels:[],notlar:{},nf:null,notVar:false,durVar:false};
 const $=id=>document.getElementById(id);
@@ -320,7 +325,7 @@ const SIM={
 };
 const sim=a=>`<svg class="sim" viewBox="0 0 24 24" aria-hidden="true">${SIM[a]||SIM.liste}</svg>`;
 const TAB_SIM={"Tümü":"liste","Mobil":"telefon","Entegre":"kutu","E-Ticaret":"ekran","İletilmeyenler":"zarf","Harita":"harita"};
-const DURUM_SIM={"Çalışmıyor":"unlem","Yapılacak":"saat","Yapılıyor":"ayar","Test edilecek":"buyutec","Cevap bekleniyor":"balon","Bizde":"ev","Bitti":"tik","İletilmedi":"zarf"};
+const DURUM_SIM={"Çalışmıyor":"unlem","Yapılacak":"saat","Yapılıyor":"ayar","Biz test edeceğiz":"buyutec","Yazılım ekibi test edecek":"buyutec","Cevap bekleniyor":"balon","Bizde":"ev","Bitti":"tik","İletilmedi":"zarf"};
 // Kategori adına göre simge
 const KAT_SIM=[[/sadakat/,"yildiz"],[/ödeme/,"kart"],[/fiyat/,"etiket"],[/üyelik|kullanıcı/,"kisi"],[/rapor/,"grafik"],[/ürün/,"yuzuk"],[/sipariş/,"liste"],[/arama/,"buyutec"],[/blog/,"kalem"],[/destek/,"balon"],[/google/,"grafik"],[/altyapı/,"sunucu"],[/hız/,"simsek"],[/kargo/,"kamyon"],[/yazdır/,"yazici"],[/paket/,"kutu"],[/duyuru/,"can"],[/ana sayfa/,"ev"],[/uygulama/,"telefon"],[/ayar/,"ayar"]];
 const katSim=(k,tab)=>(KAT_SIM.find(x=>x[0].test(kucuk(k)))||[0,TAB_SIM[tab]||"liste"])[1];
@@ -351,7 +356,7 @@ function toItems(rows,tab){
   return rows.slice(1).filter(r=>g(r,"baslik")).map(r=>({
     tab,tarih:fixDate(g(r,"tarih")),no:g(r,"no"),title:g(r,"baslik"),tur:g(r,"tur"),
     sorun:g(r,"sorun"),beklenen:g(r,"bek"),done:isDone(g(r,"durum")),doneAt:fixDate(g(r,"ydt")),imgs:imgLinks(g(r,"gorsel")),
-    iletildi:!/^hay/i.test(g(r,"ilet")),asama:(a=>DURUM[a]?a:"Yapılacak")(g(r,"asama").replace("Kontrol edilecek","Test edilecek")),acil:/^acil/i.test(g(r,"onc")),
+    iletildi:!/^hay/i.test(g(r,"ilet")),asama:(a=>DURUM[a]?a:"Yapılacak")(asamaOku(g(r,"asama").trim())),acil:/^acil/i.test(g(r,"onc")),
     kat:g(r,"kat")||"Diğer",etki:parcala(g(r,"etki")),kod:g(r,"kod"),bag:parcala(g(r,"bag")),not:g(r,"not").split("\n").map(x=>x.trim()).filter(Boolean)
   }));
 }
@@ -504,18 +509,19 @@ function notAlani(it,ix){
 // Harita dört soruyu soldan sağa cevaplar: sıra kimde, ne gerekiyor, hangi konu, karar ne
 const YER=[["Site",i=>i.tab==="E-Ticaret"&&!/^(Panel|Altyapı)/.test(i.kat)],["Yönetim paneli",i=>i.tab==="E-Ticaret"&&/^(Panel|Altyapı)/.test(i.kat)],["Entegre ve depo",i=>i.tab==="Entegre"],["Mobil uygulama",i=>i.tab==="Mobil"]];
 const SIRA=[
-  ["Bizde","Biz bakacağız","ev",["Test edilecek","Bizde","İletilmedi"]],
-  ["Yazılım ekibinde","Onlar yapacak","ayar",["Çalışmıyor","Yapılacak","Yapılıyor"]],
+  ["Bizde","Biz bakacağız","ev",["Biz test edeceğiz","Bizde","İletilmedi"]],
+  ["Yazılım ekibinde","Onlar yapacak","ayar",["Çalışmıyor","Yapılacak","Yapılıyor","Yazılım ekibi test edecek"]],
   ["Cevap bekleniyor","Bilgi gelecek","balon",["Cevap bekleniyor"]]
 ];
 // Her durumda sorulacak soru ve cevaba göre konunun geçeceği yeni durum
 const KARAR={
-  "Test edilecek":["Denenecek","Denedik, çalışıyor mu?",[["Evet, çalışıyor","Bitti"],["Hayır, hâlâ bozuk","Çalışmıyor"]]],
+  "Biz test edeceğiz":["Biz deneyeceğiz","Denedik, çalışıyor mu?",[["Evet, çalışıyor","Bitti"],["Hayır, hâlâ bozuk","Çalışmıyor"]]],
+  "Yazılım ekibi test edecek":["Onlar deneyecek","Yazılım ekibi denedi mi?",[["Denediler, çalışıyor","Biz test edeceğiz"],["Denediler, hâlâ bozuk","Çalışmıyor"]]],
   "Bizde":["Şirkette halledilecek","Üzerimize düşeni yaptık mı?",[["Evet, iş tamam","Bitti"],["Evet, kalanını yazılım ekibi yapacak","Yapılacak"]]],
   "İletilmedi":["Gönderilecek","Yazılım ekibine gönderelim mi?",[["Evet, gönderelim","Yapılacak"]]],
-  "Çalışmıyor":["Düzeltilecek","Yazılım ekibi düzeltti mi?",[["Düzelttik dediler","Test edilecek"],["Üzerinde çalışıyorlar","Yapılıyor"]]],
-  "Yapılacak":["Yapılacak","Yazılım ekibi yaptı mı?",[["Yaptık dediler","Test edilecek"],["Yapmaya başladılar","Yapılıyor"]]],
-  "Yapılıyor":["Yapılıyor","Yazılım ekibi bitirdi mi?",[["Bitirdik dediler","Test edilecek"]]],
+  "Çalışmıyor":["Düzeltilecek","Yazılım ekibi düzeltti mi?",[["Düzelttik dediler","Biz test edeceğiz"],["Üzerinde çalışıyorlar","Yapılıyor"]]],
+  "Yapılacak":["Yapılacak","Yazılım ekibi yaptı mı?",[["Yaptık dediler","Biz test edeceğiz"],["Yapmaya başladılar","Yapılıyor"]]],
+  "Yapılıyor":["Yapılıyor","Yazılım ekibi bitirdi mi?",[["Bitirdik dediler","Biz test edeceğiz"]]],
   "Cevap bekleniyor":["Cevap gelecek","Beklediğimiz cevap geldi mi?",[["Geldi, yazılım ekibi yapacak","Yapılacak"],["Geldi, karar bizde","Bizde"],["Geldi, konu kapandı","Bitti"]]]
 };
 const dar=matchMedia("(max-width:960px)");
@@ -679,7 +685,7 @@ function durumKaydet(it,yeni){
     Object.assign(it,{done:false,doneAt:"",asama:yeni,busy:true});haritaTakip(it);render();
     try{
       let j;
-      try{j=await callApi({islem:"asama",sekme:it.tab,no:it.no,baslik:it.title,asama:yeni})}
+      try{j=await callApi({islem:"asama",sekme:it.tab,no:it.no,baslik:it.title,asama:asamaYaz(yeni)})}
       catch(e){j=(await verify(it.tab,key,x=>x.asama===yeni&&!x.done))?{ok:true}:{ok:false,hata:"sunucuya ulaşılamadı"}}
       if(j.ok){S.ticks[key]={done:false,doneAt:"",asama:yeni,t:Date.now()};toast("Durum değişti: "+yeni)}
       else{Object.assign(it,prev);if(j.hata==="sifre"){setPin("");toast("Şifre yanlış. Tekrar deneyin.",true)}else toast("Kaydedilemedi: "+j.hata,true)}
