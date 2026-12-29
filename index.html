@@ -113,6 +113,7 @@ h1{font-size:31px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
 .nform textarea{min-height:92px;resize:vertical}
 .nform div{display:flex;gap:8px}
 .alt{display:flex;flex-wrap:wrap;gap:8px;padding:14px 32px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#fff;align-items:center}
+.alt:not(:has(*)){display:none}
 .dug{border:1px solid #cfd5df;background:#fff;border-radius:10px;padding:0 16px;min-height:46px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .dug .sim{width:19px;height:19px}
 .dug:hover{border-color:var(--fg)}
@@ -277,6 +278,8 @@ const asamaOku=a=>/^(test|kontrol) edilecek$/i.test(a)?"Biz test edeceğiz":a;
 // Kayıt servisi eski adı tanıdığı için tabloya o adla yazılır
 const asamaYaz=a=>a==="Biz test edeceğiz"?"Test edilecek":a;
 //#region Durum ve yardımcılar
+// Değiştirme düğmeleri yalnızca yönetici cihazında görünür: site bir kez ?yonetici ile açılınca o cihaz hatırlanır
+const YON=(()=>{try{if(new URLSearchParams(location.search).has("yonetici"))localStorage.setItem("gt_yon","1");return localStorage.getItem("gt_yon")==="1"}catch(e){return false}})();
 const S={data:{},tab:"Tümü",filter:"",q:"",yer:"",sec:null,error:null,up:{},shown:[],liste:[],ac:null,ticks:{},dels:[],notlar:{},nf:null,notVar:false,durVar:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -479,14 +482,14 @@ function detayCiz(){
     <div class="dic" data-k="${esc(S.ac)}"><h2>${esc(kisaAd(it.title))}</h2><p class="yer">${yerler(it).map(y=>`<span>${esc(y)}</span>`).join("")}</p>
       ${it.sorun?`<h4>${/talep/i.test(it.tur)?"Konu":"Sorun"}</h4><p class="met">${esc(it.sorun)}</p>`:""}
       ${it.beklenen?`<div class="hedef"><h4>Ne olmalı</h4><p class="met">${esc(it.beklenen)}</p></div>`:""}
-      ${it.imgs.length?`<h4>Resimler</h4><div class="imgs">${it.imgs.map((im,n)=>`<figure class="${im.ornek?"ornek":""}"><figcaption>${esc(im.ad||"Ekran görüntüsü")}</figcaption><button class="buyut" data-full="${esc(im.full)}" aria-label="Resmi büyüt"><img ${kucukImg(im.drive?im:{thumb:im.full})}></button>${im.drive?`<button class="del" data-del="0:${n}" ${im.busy?"disabled":""}>Resmi sil</button>`:""}</figure>`).join("")}</div>`:""}
+      ${it.imgs.length?`<h4>Resimler</h4><div class="imgs">${it.imgs.map((im,n)=>`<figure class="${im.ornek?"ornek":""}"><figcaption>${esc(im.ad||"Ekran görüntüsü")}</figcaption><button class="buyut" data-full="${esc(im.full)}" aria-label="Resmi büyüt"><img ${kucukImg(im.drive?im:{thumb:im.full})}></button>${im.drive&&YON?`<button class="del" data-del="0:${n}" ${im.busy?"disabled":""}>Resmi sil</button>`:""}</figure>`).join("")}</div>`:""}
       ${it.etki.length?`<h4>Neyi etkiliyor</h4><ul class="etk">${it.etki.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`:""}
       ${bagli.length?`<h4>Bağlı olduğu konular</h4>${bagli.map(bagDg).join("")}`:""}
       ${notAlani(it,0)}</div>
     <div class="alt">
-      <button class="dug${it.done?"":" bit"}" data-tick="0" ${it.busy?"disabled":""}>${it.done?sim("geri")+"Geri al":sim("tik")+"Bitti"}</button>
+      ${YON?`<button class="dug${it.done?"":" bit"}" data-tick="0" ${it.busy?"disabled":""}>${it.done?sim("geri")+"Geri al":sim("tik")+"Bitti"}</button>`:""}
       ${S.durVar&&it.iletildi&&!it.kenar?`<button class="dug" data-dur="0" ${it.busy?"disabled":""}>Durumu değiştir</button>`:""}
-      <button class="dug" data-up="0" ${u&&u.busy?"disabled":""}>Resim ekle</button>
+      ${YON?`<button class="dug" data-up="0" ${u&&u.busy?"disabled":""}>Resim ekle</button>`:""}
       ${it.kod&&!it.done&&!it.kenar&&S.tab!=="Harita"?`<button class="dug" data-harita="${esc(it.kod)}">Haritada gör</button>`:""}
       ${u?`<span class="up-msg${u.err?" err":""}">${esc(u.msg)}</span>`:""}
     </div></section>`;
@@ -538,7 +541,7 @@ function haritadaSec(kod){const i=hepsi().find(x=>x.kod===kod);if(!i||i.done||i.
 function kararCiz(it){
   const [,soru,yollar]=KARAR[hali(it)],bagli=bagliKonular(it);
   const yol=([ad,yeni])=>{
-    const ic=`<b>${esc(ad)}</b><span>${yeni==="Bitti"?'Konu kapanır: <em>Bitti</em>':`Yeni durumu: <em>${esc(yeni)}</em>`}</span>`,bas=it.iletildi&&(yeni==="Bitti"||S.durVar);
+    const ic=`<b>${esc(ad)}</b><span>${yeni==="Bitti"?'Konu kapanır: <em>Bitti</em>':`Yeni durumu: <em>${esc(yeni)}</em>`}</span>`,bas=YON&&it.iletildi&&(yeni==="Bitti"||S.durVar);
     return bas?`<button class="yol" data-yol="${esc(yeni)}" style="--c:var(${haliRenk(yeni)})" ${it.busy?"disabled":""}>${ic}</button>`:`<div class="yol" style="--c:var(${haliRenk(yeni)})">${ic}</div>`;
   };
   return`<div class="son"><h3>${esc(kisaAd(it.title))}</h3>${it.sorun?`<p class="met">${esc(it.sorun)}</p>`:""}
@@ -594,7 +597,7 @@ document.fonts?.ready.then(()=>{if(S.tab==="Harita")render()});
 
 //#region Not işlemleri
 // Kayıt servisi not özelliğini destekliyorsa düğmeleri göster
-fetch(UPLOAD_URL).then(r=>r.json()).then(j=>{if(j.not){S.notVar=true;S.durVar=!!j.asama;render()}}).catch(()=>{});
+fetch(UPLOAD_URL).then(r=>r.json()).then(j=>{if(j.not&&YON){S.notVar=true;S.durVar=!!j.asama;render()}}).catch(()=>{});
 const adOku=()=>{try{return localStorage.getItem("gt_ad")||""}catch(e){return""}};
 const adYaz=v=>{try{localStorage.setItem("gt_ad",v)}catch(e){}};
 async function notKaydet(it){
