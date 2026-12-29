@@ -439,7 +439,7 @@ function render(){
   if(harita){haritaCiz();return}
   const its=kenar?tum.filter(i=>i.kenar):h.filter(i=>ilet?!i.iletildi:i.iletildi&&(S.tab==="Tümü"||i.tab===S.tab));
   const ac=its.filter(i=>!i.done),bit=its.filter(i=>i.done),acil=ac.filter(i=>i.acil).length;
-  $("ozet").textContent=kenar?"Bir kez yaşanan olaylar. Tekrar olursa yazılım ekibine iletilecek.":ilet?"Yazılım ekibine henüz gönderilmeyen konular":`${ac.length} konu bekliyor${acil?`, ${acil} tanesi acil`:""}`;
+  $("ozet").textContent=kenar?"Bir kez yaşanan ya da sipariş geldikçe denenecek konular. Sorun tekrar olursa yazılım ekibine iletilecek.":ilet?"Yazılım ekibine henüz gönderilmeyen konular":`${ac.length} konu bekliyor${acil?`, ${acil} tanesi acil`:""}`;
   // Durum şeridi: basılan durum açılır, tekrar basınca hepsine döner
   const dg=(k,ad,n,c)=>`<button class="kare" data-filter="${esc(k)}" aria-pressed="${S.filter===k}" style="--c:var(${c});--n:${n}"><b>${n}</b>${esc(ad)}</button>`;
   $("arac").className="arac"+(S.filter?" suz":"");
