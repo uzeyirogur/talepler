@@ -196,7 +196,7 @@ dialog .acts{display:flex;flex-direction:row-reverse;gap:8px}
   .iler{margin:0;padding:0;text-align:right;font-size:13.5px}.iler b{font-size:22px}
   .kulce{grid-column:1/-1;grid-row:2;margin:14px 0 0}
   .tabs{position:fixed;inset:auto 0 0;z-index:15;flex-direction:row;gap:0;background:#fff;border-top:1px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px))}
-  .tabs button{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;padding:5px 0;min-height:56px;font-size:12px;line-height:1.15;color:var(--muted);text-align:center;letter-spacing:-.02em}
+  .tabs button{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;padding:5px 0;min-height:56px;font-size:11px;line-height:1.15;color:var(--muted);text-align:center;letter-spacing:-.02em}
   .tabs button:hover{background:none;color:var(--fg)}
   .tabs button span:nth-of-type(1){flex:none}
   .tabs button[aria-selected="true"]{background:var(--altin-acik)}
@@ -254,13 +254,13 @@ dialog .acts{display:flex;flex-direction:row-reverse;gap:8px}
 // Google Sheets dosyası ve sekme adları
 const SHEET_ID="1hXGcX848sVQWQ4wWBAPlwVQtdrApL4H6CoxajmXY-eg";
 const SECTIONS=["Mobil","Entegre","E-Ticaret"];
-const TABS=["Tümü",...SECTIONS,"İletilmeyenler","Harita"];
-const TAB_AD={"Tümü":"Tüm konular","Mobil":"Mobil uygulama","Entegre":"Entegre ve depo","E-Ticaret":"Site ve panel","İletilmeyenler":"İletilmeyenler","Harita":"Karar haritası"};
+const TABS=["Tümü",...SECTIONS,"İletilmeyenler","Kenarda","Harita"];
+const TAB_AD={"Tümü":"Tüm konular","Mobil":"Mobil uygulama","Entegre":"Entegre ve depo","E-Ticaret":"Site ve panel","İletilmeyenler":"İletilmeyenler","Kenarda":"Kenarda duranlar","Harita":"Karar haritası"};
 const REFRESH_MS=60000; // dakikada bir yenile
 // Tik ve görsel servisi (Google Apps Script)
 const UPLOAD_URL="https://script.google.com/macros/s/AKfycbz_-cjKe0DgWbf_xGrWQ65bHX6IO3KCotkhY0Lw5vuVkqIXZ6P6Y0EMcrK6TTffVKzl/exec";
 // Durumlar: tablodaki "Aşama" sütunu
-const TAB_KISA={"Tümü":"Tümü","Mobil":"Mobil","Entegre":"Depo","E-Ticaret":"Site","İletilmeyenler":"İletilmedi","Harita":"Harita"};
+const TAB_KISA={"Tümü":"Tümü","Mobil":"Mobil","Entegre":"Depo","E-Ticaret":"Site","İletilmeyenler":"İletilmedi","Kenarda":"Kenarda","Harita":"Harita"};
 const DURUM={
   "Çalışmıyor":{c:"--calismiyor",a:"Denedik, düzgün çalışmıyor. Yazılım ekibinin düzeltmesi gerekiyor."},
   "Yapılacak":{c:"--yapilacak",a:"Yazılım ekibinden istendi, henüz yapılmadı."},
@@ -287,7 +287,7 @@ const keyOf=(tab,it)=>tab+"|"+it.no+"|"+it.title;
 const isDone=v=>/yap[ıi]ld[ıi]|true|evet|✓/i.test(String(v||""));
 const parcala=v=>String(v||"").split(";").map(x=>x.trim()).filter(Boolean);
 const hepsi=()=>SECTIONS.flatMap(s=>S.data[s]||[]);
-const renk=it=>it.done?"--bitti":!it.iletildi?"--bizde":(DURUM[it.asama]||DURUM["Yapılacak"]).c;
+const renk=it=>it.done?"--bitti":it.kenar||!it.iletildi?"--bizde":(DURUM[it.asama]||DURUM["Yapılacak"]).c;
 function hashOku(){try{const h=decodeURIComponent(location.hash.slice(1));if(TABS.includes(h))S.tab=h}catch(e){}}
 hashOku();
 //#endregion
@@ -321,10 +321,11 @@ const SIM={
   can:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15z"/><path d="M10.500 21h3"/>',
   simsek:'<path d="M13 3L5 13.500h6L10.500 21 19 10.500h-6z"/>',
   resim:'<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.500L16 12l4.500 4"/>',
+  ayrac:'<path d="M7 4h10v16l-5-4-5 4z"/>',
   geri:'<path d="M9 6L4.500 10.500 9 15"/><path d="M5 10.500h9a5 5 0 0 1 0 10h-2"/>'
 };
 const sim=a=>`<svg class="sim" viewBox="0 0 24 24" aria-hidden="true">${SIM[a]||SIM.liste}</svg>`;
-const TAB_SIM={"Tümü":"liste","Mobil":"telefon","Entegre":"kutu","E-Ticaret":"ekran","İletilmeyenler":"zarf","Harita":"harita"};
+const TAB_SIM={"Tümü":"liste","Mobil":"telefon","Entegre":"kutu","E-Ticaret":"ekran","İletilmeyenler":"zarf","Kenarda":"ayrac","Harita":"harita"};
 const DURUM_SIM={"Çalışmıyor":"unlem","Yapılacak":"saat","Yapılıyor":"ayar","Biz test edeceğiz":"buyutec","Yazılım ekibi test edecek":"buyutec","Cevap bekleniyor":"balon","Bizde":"ev","Bitti":"tik","İletilmedi":"zarf"};
 // Kategori adına göre simge
 const KAT_SIM=[[/sadakat/,"yildiz"],[/ödeme/,"kart"],[/fiyat/,"etiket"],[/üyelik|kullanıcı/,"kisi"],[/rapor/,"grafik"],[/ürün/,"yuzuk"],[/sipariş/,"liste"],[/arama/,"buyutec"],[/blog/,"kalem"],[/destek/,"balon"],[/google/,"grafik"],[/altyapı/,"sunucu"],[/hız/,"simsek"],[/kargo/,"kamyon"],[/yazdır/,"yazici"],[/paket/,"kutu"],[/duyuru/,"can"],[/ana sayfa/,"ev"],[/uygulama/,"telefon"],[/ayar/,"ayar"]];
@@ -357,6 +358,8 @@ function toItems(rows,tab){
     tab,tarih:fixDate(g(r,"tarih")),no:g(r,"no"),title:g(r,"baslik"),tur:g(r,"tur"),
     sorun:g(r,"sorun"),beklenen:g(r,"bek"),done:isDone(g(r,"durum")),doneAt:fixDate(g(r,"ydt")),imgs:imgLinks(g(r,"gorsel")),
     iletildi:!/^hay/i.test(g(r,"ilet")),asama:(a=>DURUM[a]?a:"Yapılacak")(asamaOku(g(r,"asama").trim())),acil:/^acil/i.test(g(r,"onc")),
+    // Aşama "Kenarda" ise bir kez yaşanmış olaydır, taleplere sayılmaz
+    kenar:/^kenar/i.test(g(r,"asama"))&&!isDone(g(r,"durum")),
     kat:g(r,"kat")||"Diğer",etki:parcala(g(r,"etki")),kod:g(r,"kod"),bag:parcala(g(r,"bag")),not:g(r,"not").split("\n").map(x=>x.trim()).filter(Boolean)
   }));
 }
@@ -420,26 +423,27 @@ async function load(){
 const uyar=it=>!S.q||kucuk([it.title,it.sorun,it.beklenen,it.kat,it.no].join(" ")).includes(kucuk(S.q));
 const kucukEkran=matchMedia("(max-width:960px)");
 function render(){
-  const h=hepsi(),gon=h.filter(i=>i.iletildi),acik=gon.filter(i=>!i.done),main=$("main");
-  const harita=S.tab==="Harita",ilet=S.tab==="İletilmeyenler";
-  const say=t=>t==="İletilmeyenler"?h.filter(i=>!i.iletildi&&!i.done).length:t==="Harita"?"":acik.filter(i=>t==="Tümü"||i.tab===t).length;
+  const tum=hepsi(),h=tum.filter(i=>!i.kenar),gon=h.filter(i=>i.iletildi),acik=gon.filter(i=>!i.done),main=$("main");
+  const harita=S.tab==="Harita",ilet=S.tab==="İletilmeyenler",kenar=S.tab==="Kenarda";
+  const say=t=>t==="Kenarda"?tum.length-h.length:t==="İletilmeyenler"?h.filter(i=>!i.iletildi&&!i.done).length:t==="Harita"?"":acik.filter(i=>t==="Tümü"||i.tab===t).length;
   $("tabs").innerHTML=TABS.map(t=>`<button role="tab" data-tab="${esc(t)}" aria-selected="${t===S.tab}">${sim(TAB_SIM[t])}<span>${esc((kucukEkran.matches?TAB_KISA:TAB_AD)[t])}</span><span class="n">${h.length?say(t):""}</span></button>`).join("");
   $("baslik").textContent=TAB_AD[S.tab];
-  $("ara").hidden=harita||!h.length;$("arac").hidden=harita||ilet||!h.length;
+  $("ara").hidden=harita||!h.length;$("arac").hidden=harita||ilet||kenar||!h.length;
   if(!h.length){$("ozet").textContent="";main.innerHTML=S.error?'<div class="bos"><strong>Talepler açılamadı</strong>İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div>':'<div class="bos"><strong>Talepler yükleniyor</strong>Birkaç saniye sürebilir.</div>';return}
   const bn=gon.length-acik.length,yz=Math.round(bn/gon.length*100);
   $("kulce").style.setProperty("--y",yz+"%");$("yuzde").textContent="%"+yz+" bitti";$("kulceAlt").textContent=`${gon.length} konudan ${bn} tanesi`;
   detayCiz();
   if(harita){haritaCiz();return}
-  const its=h.filter(i=>ilet?!i.iletildi:i.iletildi&&(S.tab==="Tümü"||i.tab===S.tab));
+  const its=kenar?tum.filter(i=>i.kenar):h.filter(i=>ilet?!i.iletildi:i.iletildi&&(S.tab==="Tümü"||i.tab===S.tab));
   const ac=its.filter(i=>!i.done),bit=its.filter(i=>i.done),acil=ac.filter(i=>i.acil).length;
-  $("ozet").textContent=ilet?"Yazılım ekibine henüz gönderilmeyen konular":`${ac.length} konu bekliyor${acil?`, ${acil} tanesi acil`:""}`;
+  $("ozet").textContent=kenar?"Bir kez yaşanan olaylar. Tekrar olursa yazılım ekibine iletilecek.":ilet?"Yazılım ekibine henüz gönderilmeyen konular":`${ac.length} konu bekliyor${acil?`, ${acil} tanesi acil`:""}`;
   // Durum şeridi: basılan durum açılır, tekrar basınca hepsine döner
   const dg=(k,ad,n,c)=>`<button class="kare" data-filter="${esc(k)}" aria-pressed="${S.filter===k}" style="--c:var(${c});--n:${n}"><b>${n}</b>${esc(ad)}</button>`;
   $("arac").className="arac"+(S.filter?" suz":"");
   $("arac").innerHTML=Object.entries(DURUM).map(([k,d])=>{const n=ac.filter(i=>i.asama===k).length;return n||S.filter===k?dg(k,k,n,d.c):""}).join("")+(bit.length||S.filter==="bitti"?dg("bitti","Bitti",bit.length,"--bitti"):"");
   let gr=[];
   if(S.filter==="bitti")gr=[["Biten konular","--bitti","tik",bit.filter(uyar).sort((a,b)=>sortKey(b.doneAt).localeCompare(sortKey(a.doneAt)))]];
+  else if(kenar)gr=[["Takip edilenler","--altin","ayrac",ac.filter(uyar)]];
   else if(ilet)gr=[["Gönderilecek","--altin","zarf",ac.filter(uyar)]];
   else{
     const l=ac.filter(i=>uyar(i)&&(!S.filter||i.asama===S.filter)).sort((a,b)=>sortKey(b.tarih).localeCompare(sortKey(a.tarih)));
@@ -455,11 +459,11 @@ function render(){
 
 //#region Çizim: liste satırı ve detay
 const yerler=it=>[TAB_AD[it.tab],it.kat!=="Diğer"&&katAd(it.kat),it.done?it.doneAt&&"Bitti: "+it.doneAt:it.tarih&&(it.iletildi?"İletildi: ":"Not alındı: ")+it.tarih].filter(Boolean);
-const durumu=it=>`<span class="et" style="--c:var(${renk(it)})">${it.done?"Bitti":it.iletildi?esc(it.asama):"İletilmedi"}</span>`;
+const durumu=it=>`<span class="et" style="--c:var(${renk(it)})">${it.done?"Bitti":it.kenar?"Kenarda":it.iletildi?esc(it.asama):"İletilmedi"}</span>`;
 const kucukImg=im=>`src="${esc(im.thumb)}"${im.alt?` data-alt="${esc(im.alt)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.removeAttribute('data-alt')}"`:""} alt="" loading="lazy"`;
 function satir(it,ix){
   return`<button class="item${S.ac===keyOf(it.tab,it)?" acik":""}" data-ac="${ix}"><span class="rozet">${sim(it.done?"tik":katSim(it.kat,it.tab))}</span>
-    <span><h3>${esc(kisaAd(it.title))}</h3><span class="yer">${(S.tab==="Tümü"||S.tab==="İletilmeyenler"?yerler(it).slice(0,2):yerler(it).slice(1)).map(y=>`<span>${esc(y)}</span>`).join("")}${it.not.length?`<span>${sim("balon")}${it.not.length} not</span>`:""}</span></span>
+    <span><h3>${esc(kisaAd(it.title))}</h3><span class="yer">${(S.tab==="Tümü"||S.tab==="İletilmeyenler"||S.tab==="Kenarda"?yerler(it).slice(0,2):yerler(it).slice(1)).map(y=>`<span>${esc(y)}</span>`).join("")}${it.not.length?`<span>${sim("balon")}${it.not.length} not</span>`:""}</span></span>
     ${it.imgs.length?`<img class="kucuk" ${kucukImg(it.imgs[0])}>`:"<span></span>"}${durumu(it)}</button>`;
 }
 // Açık konunun detayı sağda (telefonda tam ekran)
@@ -481,15 +485,15 @@ function detayCiz(){
       ${notAlani(it,0)}</div>
     <div class="alt">
       <button class="dug${it.done?"":" bit"}" data-tick="0" ${it.busy?"disabled":""}>${it.done?sim("geri")+"Geri al":sim("tik")+"Bitti"}</button>
-      ${S.durVar&&it.iletildi?`<button class="dug" data-dur="0" ${it.busy?"disabled":""}>Durumu değiştir</button>`:""}
+      ${S.durVar&&it.iletildi&&!it.kenar?`<button class="dug" data-dur="0" ${it.busy?"disabled":""}>Durumu değiştir</button>`:""}
       <button class="dug" data-up="0" ${u&&u.busy?"disabled":""}>Resim ekle</button>
-      ${it.kod&&!it.done&&S.tab!=="Harita"?`<button class="dug" data-harita="${esc(it.kod)}">Haritada gör</button>`:""}
+      ${it.kod&&!it.done&&!it.kenar&&S.tab!=="Harita"?`<button class="dug" data-harita="${esc(it.kod)}">Haritada gör</button>`:""}
       ${u?`<span class="up-msg${u.err?" err":""}">${esc(u.msg)}</span>`:""}
     </div></section>`;
   k.querySelector(".dic").scrollTop=ust;
   if(ilk)k.querySelector(".kapat").focus({preventScroll:true});
 }
-const bagliKonular=it=>hepsi().filter(i=>i!==it&&!i.done&&i.kod&&(it.bag.includes(i.kod)||i.bag.includes(it.kod)));
+const bagliKonular=it=>hepsi().filter(i=>i!==it&&!i.done&&!i.kenar&&i.kod&&(it.bag.includes(i.kod)||i.bag.includes(it.kod)));
 const bagDg=i=>`<button class="bag" data-git="${esc(i.kod)}"><span>${esc(kisaAd(i.title))}</span>${durumu(i)}</button>`;
 //#endregion
 
@@ -530,7 +534,7 @@ const kisaAd=t=>t.replace(/^(Panel|Depo|Mobil Panel|Ana sayfa): (.)/,(m,x,c)=>c.
 const hali=i=>i.iletildi?i.asama:"İletilmedi";
 const haliRenk=k=>k==="Bitti"?"--bitti":k==="İletilmedi"?"--altin-koyu":DURUM[k].c;
 // Bir konuyu haritada seç: kimde olduğu ve ne gerektiği de açılır
-function haritadaSec(kod){const i=hepsi().find(x=>x.kod===kod);if(!i||i.done)return;S.dal=SIRA.findIndex(d=>d[3].includes(hali(i)));S.kat=hali(i);S.sec=kod}
+function haritadaSec(kod){const i=hepsi().find(x=>x.kod===kod);if(!i||i.done||i.kenar)return;S.dal=SIRA.findIndex(d=>d[3].includes(hali(i)));S.kat=hali(i);S.sec=kod}
 function kararCiz(it){
   const [,soru,yollar]=KARAR[hali(it)],bagli=bagliKonular(it);
   const yol=([ad,yeni])=>{
@@ -546,7 +550,7 @@ function kararCiz(it){
 const bagHar=i=>`<button class="bag" data-sec="${esc(i.kod)}"><span>${esc(kisaAd(i.title))}</span></button>`;
 function haritaCiz(){
   $("ozet").textContent=dar.matches?"Basarak ilerleyin: sıra kimde, hangi konu, sonra ne olacak.":"Soldan sağa okuyun: sıra kimde, ne gerekiyor, hangi konu, sonra ne olacak.";
-  const tum=hepsi().filter(i=>!i.done&&i.kod),yer=YER.find(y=>y[0]===S.yer);
+  const tum=hepsi().filter(i=>!i.done&&!i.kenar&&i.kod),yer=YER.find(y=>y[0]===S.yer);
   const l=tum.filter(i=>!yer||yer[1](i)).sort((a,b)=>b.acil-a.acil||sortKey(b.tarih).localeCompare(sortKey(a.tarih)));
   const say=k=>l.filter(i=>hali(i)===k),dn=SIRA.map(d=>d[3].reduce((t,k)=>t+say(k).length,0));
   // Bilgisayarda dört sütun da hep dolu durur; seçim yoksa ilk dolu olan açılır
